@@ -66,6 +66,7 @@ The binary is `build/jspp` (or `build/Debug/jspp.exe` on Windows).
 
 ```bash
 jspp input.jspp -o output.cpp         # Compile to C++
+jspp input.jspp --no-line-directives  # Emit C++ without source mappings
 jspp input.jspp -o output.cpp --run   # Compile, build, run
 jspp input.jspp --emit-tokens         # Debug: token stream
 jspp input.jspp --emit-ast            # Debug: AST
@@ -81,6 +82,8 @@ You can also run `.jspp` files directly on Node without a C++ build:
 node prototype/jspp.mjs examples/hello.jspp --run
 ```
 
+By default the native compiler emits C++ `#line` directives for JSPP statements and members. Diagnostics refer to the original line and source file name instead of the generated C++ file. Point your debugger at the source directory to find the file. For a plain C++ snapshot use `--no-line-directives`.
+
 ## Tests
 
 ```bash
@@ -88,6 +91,8 @@ node tests/run.mjs
 ```
 
 Each test is a `tests/NN_name.jspp` + `tests/NN_name.expected` pair; the runner executes the source through the interpreter and diffs stdout.
+
+After building the native compiler, also run `node tests/line-directives.mjs build/jspp` to check source locations and the opt-out flag.
 
 ## Native REPL (`jspp-ship`)
 

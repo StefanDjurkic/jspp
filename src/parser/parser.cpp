@@ -572,9 +572,10 @@ StmtPtr Parser::parseClassDecl() {
     while (!check(TokenType::DL_RBRACE) && !isAtEnd()) {
         // Constructor
         if (current().value == "constructor") {
+            auto ctorLoc = current().loc;
             advance();
             expect(TokenType::DL_LPAREN, "Expected '('");
-            auto ctor = std::make_unique<ConstructorDeclNode>(current().loc);
+            auto ctor = std::make_unique<ConstructorDeclNode>(ctorLoc);
             ctor->params = parseParamList();
             expect(TokenType::DL_RPAREN, "Expected ')'");
             ctor->body = parseBlock();

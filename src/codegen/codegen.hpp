@@ -14,7 +14,7 @@ class CodeGenerator {
 public:
     CodeGenerator(ErrorReporter& errors);
 
-    std::string generate(const ProgramNode& program);
+    std::string generate(const ProgramNode& program, bool lineDirectives = true);
 
 private:
     ErrorReporter& errors_;

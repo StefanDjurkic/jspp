@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../lexer/token.hpp"
+#include <filesystem>
 #include <string>
 #include <sstream>
 #include <set>
@@ -17,6 +19,25 @@ public:
     void emitIndentedLine(const std::string& text = "") {
         emitIndented(text);
         out_ << "\n";
+    }
+
+    bool lineDirectives() const { return lineDirectives_; }
+
+    // Each emitted statement consumes at least one C++ line. Even two
+    // statements on the same JSPP line need separate directives.
+    void emitSourceLine(const SourceLocation& loc) {
+        if (!lineDirectives_ || loc.filename.empty() || loc.line < 1) return;
+        out_ << "#line " << loc.line << " \"";
+        for (char c : std::filesystem::path(loc.filename).filename().string()) {
+            switch (c) {
+                case '\\': out_ << "\\\\"; break;
+                case '"':  out_ << "\\\""; break;
+                case '\n': out_ << "\\n"; break;
+                case '\r': out_ << "\\r"; break;
+                default: out_ << c; break;
+            }
+        }
+        out_ << "\"\n";
     }
 
     void indent() { indent_++; }
@@ -44,7 +65,8 @@ public:
         return getIncludes() + "\n" + prelude_.str() + out_.str();
     }
 
-    void clear() {
+    void clear(bool lineDirectives = true) {
+        lineDirectives_ = lineDirectives;
         out_.str("");
         out_.clear();
         prelude_.str("");
@@ -57,6 +79,7 @@ private:
     std::ostringstream out_;
     std::ostringstream prelude_;
     std::set<std::string> includes_;
+    bool lineDirectives_ = true;
     int indent_ = 0;
 };
 

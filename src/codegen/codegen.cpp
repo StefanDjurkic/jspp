@@ -18,8 +18,8 @@ CodeGenerator::CodeGenerator(ErrorReporter& errors)
 // Top-level generate
 // ============================================================================
 
-std::string CodeGenerator::generate(const ProgramNode& program) {
-    emitter_.clear();
+std::string CodeGenerator::generate(const ProgramNode& program, bool lineDirectives) {
+    emitter_.clear(lineDirectives);
     emitter_.addInclude("<iostream>");
     emitter_.addInclude("<string>");
     emitter_.addInclude("<vector>");
@@ -492,6 +492,10 @@ std::string CodeGenerator::generate(const ProgramNode& program) {
 // ============================================================================
 
 void CodeGenerator::emitStatement(const Statement& stmt) {
+    // Exports delegate to their declaration; C++ includes are hoisted.
+    if (stmt.kind != NodeKind::ExportDecl && stmt.kind != NodeKind::CppInclude) {
+        emitter_.emitSourceLine(stmt.loc);
+    }
     switch (stmt.kind) {
         case NodeKind::VariableDecl:
             emitVariableDecl(static_cast<const VariableDeclStmt&>(stmt)); break;
@@ -660,6 +664,7 @@ void CodeGenerator::emitClassDecl(const ClassDeclStmt& decl) {
         if (f->defaultValue) {
             fl += " = " + emitExpression(*f->defaultValue);
         }
+        emitter_.emitSourceLine(f->loc);
         emitter_.emitIndentedLine(fl + ";");
     }
     if (!decl.fields.empty()) emitter_.emitLine();
@@ -697,6 +702,7 @@ void CodeGenerator::emitClassDecl(const ClassDeclStmt& decl) {
                 bodyStmts.push_back(s.get());
             }
         }
+        emitter_.emitSourceLine(decl.constructor->loc);
         emitter_.emitIndentedLine(decl.name + "(" + params + ")" + initList + " {");
         emitter_.indent();
         for (auto* s : bodyStmts) {
@@ -717,6 +723,7 @@ void CodeGenerator::emitClassDecl(const ClassDeclStmt& decl) {
             std::string t = p.typeAnnotation ? emitType(*p.typeAnnotation) : "auto";
             params += t + " " + p.name;
         }
+        emitter_.emitSourceLine(m->loc);
         emitter_.emitIndentedLine(retType + " " + m->name + "(" + params + ") {");
         emitter_.indent();
         if (m->body) {
@@ -753,6 +760,7 @@ void CodeGenerator::emitTypeDecl(const TypeDeclStmt& decl) {
         if (f->defaultValue) {
             fl += " = " + emitExpression(*f->defaultValue);
         }
+        emitter_.emitSourceLine(f->loc);
         emitter_.emitIndentedLine(fl + ";");
     }
     for (auto& m : decl.methods) {
@@ -764,6 +772,7 @@ void CodeGenerator::emitTypeDecl(const TypeDeclStmt& decl) {
             std::string t = p.typeAnnotation ? emitType(*p.typeAnnotation) : "auto";
             params += t + " " + p.name;
         }
+        emitter_.emitSourceLine(m->loc);
         emitter_.emitIndentedLine(retType + " " + m->name + "(" + params + ") {");
         emitter_.indent();
         if (m->body) {
@@ -788,6 +797,7 @@ void CodeGenerator::emitEnumDecl(const EnumDeclStmt& decl) {
             line += " = " + emitExpression(*m->value);
         }
         line += ",";
+        emitter_.emitSourceLine(m->loc);
         emitter_.emitIndentedLine(line);
     }
     emitter_.dedent();
@@ -840,8 +850,12 @@ void CodeGenerator::emitIf(const IfStmt_& stmt) {
         // Check if else contains a single IfStmt (else-if chain)
         if (stmt.elseBlock->statements.size() == 1 &&
             stmt.elseBlock->statements[0]->kind == NodeKind::IfStmt) {
-            emitter_.emitIndented("} else ");
-            emitIf(static_cast<const IfStmt_&>(*stmt.elseBlock->statements[0]));
+            if (emitter_.lineDirectives()) {
+                emitter_.emitIndentedLine("} else");
+            } else {
+                emitter_.emitIndented("} else ");
+            }
+            emitStatement(*stmt.elseBlock->statements[0]);
             return;
         }
         emitter_.emitIndentedLine("} else {");

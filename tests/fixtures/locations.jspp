@@ -1,0 +1,22 @@
+class Counter {
+    value: int = 0;
+    constructor(
+        start: int
+    ) {
+        this.value = start;
+    }
+    function read(): int {
+        return this.value;
+    }
+}
+
+function main(): int {
+    let a: int = 1; let b: int = 2;
+    if (a < b) {
+        return 3;
+    } else if (missingCondition) {
+        return 4;
+    }
+    console.log(undefinedSymbol);
+    return 0;
+}

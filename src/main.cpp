@@ -30,6 +30,7 @@ static void printUsage() {
               << "  --tokens      Print token list and exit\n"
               << "  --ast         Print AST summary and exit\n"
               << "  --no-check    Skip type checking\n"
+              << "  --no-line-directives  Omit JSPP source locations in the generated C++\n"
               << "  --help        Show this help\n"
               << "\nSubcommands:\n"
               << "  init <name>   Scaffold a new JSPP project in ./<name>/\n"
@@ -231,6 +232,7 @@ int main(int argc, char* argv[]) {
     bool showTokens = false;
     bool showAST = false;
     bool skipTypeCheck = false;
+    bool lineDirectives = true;
 
     for (int i = 1; i < argc; i++) {
         std::string arg = argv[i];
@@ -243,6 +245,8 @@ int main(int argc, char* argv[]) {
             showAST = true;
         } else if (arg == "--no-check") {
             skipTypeCheck = true;
+        } else if (arg == "--no-line-directives") {
+            lineDirectives = false;
         } else if (arg == "-o" && i + 1 < argc) {
             outputFile = argv[++i];
         } else if (arg[0] != '-') {
@@ -300,7 +304,7 @@ int main(int argc, char* argv[]) {
 
     // Code generation
     jspp::CodeGenerator codegen(errors);
-    std::string cppCode = codegen.generate(*program);
+    std::string cppCode = codegen.generate(*program, lineDirectives);
 
     if (errors.hasErrors()) {
         errors.printAll();
